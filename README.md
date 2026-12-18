@@ -1,28 +1,50 @@
-# PsnClient
+<div align="center">
 
-![.NET 8+](https://img.shields.io/badge/.NET-8.0%2B-512BD4)
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+# 🎮 PsnClient
 
-A modern, async, layered **.NET 8+** client library for the PlayStation Network (PSN) API — built with clean abstractions (`Abstractions/`, `Services/`, `Models/`, `Exceptions/`, `DependencyInjection/`), `IHttpClientFactory` integration, automatic ISO-8601 playtime parsing, and merged per-game trophy metadata.
+**A modern, async, layered .NET 8+ client library for the PlayStation Network (PSN) API.**
+
+[![CI](https://github.com/Saatake/PsnClient/actions/workflows/ci.yml/badge.svg)](https://github.com/Saatake/PsnClient/actions/workflows/ci.yml)
+[![.NET 8+](https://img.shields.io/badge/.NET-8.0%2B-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![C# 12](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
+[![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Playground%20API-512BD4?logo=dotnet&logoColor=white)](src/PsnClient.PlaygroundApi)
+[![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?logo=swagger&logoColor=black)](src/PsnClient.PlaygroundApi)
+[![xUnit](https://img.shields.io/badge/Tests-xUnit%20(57%20passing)-20B2AA)](tests/PsnClient.Tests)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+*Clean abstractions, `IHttpClientFactory` integration, OAuth 2.0 (NPSSO & refresh tokens), automatic ISO-8601 playtime parsing, and merged per-game trophy metadata.*
+
+</div>
 
 ---
 
-## Features
+## 🛠️ Tech Stack
 
-- **NPSSO & OAuth 2.0 Flow (`IPsnAuthService`):** Exchange a 64-character `npsso` session cookie for OAuth `access_token` (~1h) and `refresh_token` (~60 days), or refresh expired tokens without re-authenticating.
-- **Played Games & Playtime (`IPsnGameService`):** Query single pages or paginate entire libraries (`GetAllPlayedGamesAsync`) from Sony's `gamelist/v2` endpoint, automatically converting ISO-8601 durations (e.g., `PT145H30M12S`) into `TimeSpan PlayDuration` and `double TotalHoursPlayed`.
-- **Trophies & Platinums (`IPsnTrophyService`):**
+| Layer | Technologies |
+| --- | --- |
+| **Core Library (`PsnClient`)** | C# 12, .NET 8 (`net8.0`), `System.Text.Json`, `Microsoft.Extensions.Http` (`IHttpClientFactory`), `Microsoft.Extensions.Options`, NuGet (`snupkg` symbols + XML docs) |
+| **Playground API (`PsnClient.PlaygroundApi`)** | ASP.NET Core Web API, `Swashbuckle.AspNetCore` (Swagger / OpenAPI with Bearer JWT auth) |
+| **Testing (`PsnClient.Tests`)** | xUnit, `Microsoft.NET.Test.Sdk`, `coverlet.collector`, mocked `HttpMessageHandler` |
+| **CI/CD** | GitHub Actions (`dotnet restore`, `build`, `test` on `ubuntu-latest`) |
+
+---
+
+## ✨ Features
+
+- **🔐 NPSSO & OAuth 2.0 Flow (`IPsnAuthService`):** Exchange a 64-character `npsso` session cookie for OAuth `access_token` (~1h) and `refresh_token` (~60 days), or refresh expired tokens without re-authenticating.
+- **🕹️ Played Games & Playtime (`IPsnGameService`):** Query single pages or paginate entire libraries (`GetAllPlayedGamesAsync`) from Sony's `gamelist/v2` endpoint, automatically converting ISO-8601 durations (e.g., `PT145H30M12S`) into `TimeSpan PlayDuration` and `double TotalHoursPlayed`.
+- **🏆 Trophies & Platinums (`IPsnTrophyService`):**
   - Account-level trophy summary (`GetTrophySummaryAsync` — level, progress, bronze/silver/gold/platinum totals).
   - Paginated or full trophy title lists (`GetTrophyTitlesAsync`, `GetAllTrophyTitlesAsync`).
   - Platinum-only filter (`GetPlatinumTitlesAsync`).
   - Per-game trophy breakdown (`GetGameTrophiesAsync`) that automatically fetches and merges trophy definitions with the player's earned status, timestamps, and global rarity (`EarnedRatePercent`), with optional filtering by `trophyType` and `earned`.
-- **User Profiles (`IPsnProfileService`):** Retrieve Online ID, avatars, PlayStation Plus status, and languages — automatically resolving `"me"` to the numeric `accountId`.
-- **Typed Exceptions (`PsnApiException`, `PsnAuthenticationException`):** Structured error handling exposing HTTP status codes, raw response bodies, and parsed Sony/OAuth error codes.
-- **First-Class DI (`AddPsnClient()`):** Registers typed `HttpClient` instances (with `AllowAutoRedirect = false` and `UseCookies = false` isolated on the OAuth client) and `IOptions<PsnClientOptions>`.
+- **👤 User Profiles (`IPsnProfileService`):** Retrieve Online ID, avatars, PlayStation Plus status, and languages — automatically resolving `"me"` to the numeric `accountId`.
+- **⚠️ Typed Exceptions (`PsnApiException`, `PsnAuthenticationException`):** Structured error handling exposing HTTP status codes, raw response bodies, and parsed Sony/OAuth error codes.
+- **💉 First-Class DI (`AddPsnClient()`):** Registers typed `HttpClient` instances (with `AllowAutoRedirect = false` and `UseCookies = false` isolated on the OAuth client) and `IOptions<PsnClientOptions>`.
 
 ---
 
-## Architecture & Solution Layout
+## 🏗️ Architecture & Solution Layout
 
 Calls flow strictly through interface abstractions so the library can be consumed directly in any .NET 8, 9, or 10 application (Web APIs, Workers, Console apps, etc.) and easily mocked in unit tests:
 
@@ -36,10 +58,12 @@ Caller / Controller  ──▶  Abstractions (IPsnClient, IPsn*Service)
                             Models / DTOs  ◀──▶  PlayStation Network API
 ```
 
-### Repository Structure
+<details>
+<summary><strong>📁 Repository Structure</strong></summary>
 
 ```text
 PsnClient/
+├── .github/workflows/ci.yml          # GitHub Actions build & test workflow
 ├── PsnClient.sln
 ├── src/
 │   ├── PsnClient/                    # Packable NuGet Class Library (net8.0)
@@ -54,9 +78,11 @@ PsnClient/
     └── PsnClient.Tests/              # xUnit test suite using mocked HttpMessageHandler (not packed)
 ```
 
+</details>
+
 ---
 
-## How to Obtain Your `npsso` Cookie
+## 🔑 How to Obtain Your `npsso` Cookie
 
 1. Sign in to your PlayStation account in your browser at <https://www.playstation.com/>.
 2. In the **same browser session**, open <https://ca.account.sony.com/api/v1/ssocookie>.
@@ -65,16 +91,16 @@ PsnClient/
    { "npsso": "YOUR_64_CHARACTER_NPSSO_TOKEN" }
    ```
 
-### Token Lifetimes & Security
-
-- `access_token`: valid for **~1 hour**.
-- `refresh_token`: valid for **~60 days** (use `RefreshAccessTokenAsync` to mint new access tokens without asking for a new `npsso`).
-- `npsso` cookie: typically valid for **~2 months** unless invalidated by logout or password change.
-- **Security:** Never commit `npsso`, `access_token`, or `refresh_token` values to source control. Store them in environment variables, User Secrets, or encrypted database storage.
+> [!WARNING]
+> **Token Lifetimes & Security**
+> - `access_token`: valid for **~1 hour**.
+> - `refresh_token`: valid for **~60 days** (use `RefreshAccessTokenAsync` to mint new access tokens without asking for a new `npsso`).
+> - `npsso` cookie: typically valid for **~2 months** unless invalidated by logout or password change.
+> - **Never commit** `npsso`, `access_token`, or `refresh_token` values to source control. Store them in environment variables, User Secrets, or encrypted database storage.
 
 ---
 
-## Quick Start & Usage Examples
+## 🚀 Quick Start & Usage Examples
 
 ### 1. Register in Dependency Injection
 
@@ -168,9 +194,12 @@ catch (PsnApiException ex)
 
 ---
 
-## API Reference
+## 📖 API Reference
 
 `IPsnClient` exposes all four sub-services (`Auth`, `Games`, `Trophies`, `Profile`), which can also be injected individually:
+
+<details>
+<summary><strong>Service Interfaces & Methods</strong></summary>
 
 ### `IPsnAuthService`
 
@@ -204,13 +233,13 @@ catch (PsnApiException ex)
 | --- | --- |
 | `GetProfileAsync(token, accountId, ct)` | Returns `UserProfile` (`OnlineId`, avatars, PS Plus status). Resolves `"me"` via `trophySummary` automatically. |
 
+</details>
+
 ---
 
-## Local Playground API (Swagger & Bruno)
+## 🧪 Local Playground API (Swagger & Bruno)
 
 The repository includes `PsnClient.PlaygroundApi` so you can inspect real PSN responses locally using **Swagger UI**, **Bruno**, **Postman**, or `curl`.
-
-Start the API:
 
 ```bash
 dotnet run --project src/PsnClient.PlaygroundApi
@@ -233,11 +262,12 @@ Open Swagger UI at `http://localhost:5090/swagger`:
 | `GET` | `/api/trophies/platinums` | Query: `accountId` (defaults to `me`) |
 | `GET` | `/api/trophies/titles/{npCommunicationId}/trophies` | Query: `npServiceName` (`trophy` for PS3/PS4/Vita, `trophy2` for PS5), `accountId`, `trophyGroupId`, `trophyType`, `earned` |
 
-> **Tip:** Find a game's `npCommunicationId` and `npServiceName` in the response of `GET /api/trophies/titles`.
+> [!TIP]
+> Find a game's `npCommunicationId` and `npServiceName` in the response of `GET /api/trophies/titles`.
 
 ---
 
-## Build, Test & NuGet Publishing
+## 📦 Build, Test & NuGet Publishing
 
 ```bash
 # Build all projects in Release mode
@@ -255,10 +285,10 @@ dotnet nuget push ./artifacts/PsnClient.0.1.0.nupkg --api-key YOUR_NUGET_API_KEY
 
 ---
 
-## Disclaimer
+## ⚖️ Disclaimer
 
 Sony does not offer an official public PlayStation Network API for consumer accounts. `PsnClient` interacts with Sony's internal web/mobile endpoints using user-supplied `npsso` session tokens and reverse-engineered schemas; changes by Sony may require updates to endpoints or OAuth parameters. Avoid excessive request bursts to respect Sony's rate limits.
 
-## License
+## 📄 License
 
 Licensed under the [MIT License](LICENSE).
