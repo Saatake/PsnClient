@@ -100,6 +100,20 @@ PsnClient/
 
 ---
 
+## 📦 Installation
+
+```bash
+dotnet add package PsnClient
+```
+
+Or via Package Manager Console:
+
+```powershell
+Install-Package PsnClient
+```
+
+---
+
 ## 🚀 Quick Start & Usage Examples
 
 ### 1. Register in Dependency Injection
