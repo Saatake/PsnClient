@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/Saatake/PsnClient/main/assets/icon.png" alt="PsnClient" width="84" />
+
 # 🎮 PsnClient
 
 **A modern, async, layered .NET 8+ client library for the PlayStation Network (PSN) API.**
