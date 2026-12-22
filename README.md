@@ -1,10 +1,18 @@
 # PsnClient
 
-Async .NET 8 client library for PlayStation Network (PSN) web APIs: NPSSO/OAuth2 auth with token refresh, played games and playtime parsing, trophies (summary, platinums, merged per-game lists), and user profiles.
+`PsnClient` is a .NET 8 C# client library for interacting with PlayStation Network (PSN) web and mobile APIs. Instead of dealing with raw HTTP calls, custom OAuth redirects, pagination loops, and ISO-8601 duration parsing by hand, you register `AddPsnClient()` and work with typed C# services and models.
 
+[![NuGet](https://img.shields.io/nuget/v/PsnClient.svg)](https://www.nuget.org/packages/PsnClient)
 [![CI](https://github.com/Saatake/PsnClient/actions/workflows/ci.yml/badge.svg)](https://github.com/Saatake/PsnClient/actions/workflows/ci.yml)
 [![.NET 8+](https://img.shields.io/badge/.NET-8.0%2B-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+## What it does
+
+- **Authentication (`IPsnAuthService`):** Exchanges a PlayStation `npsso` session cookie for OAuth2 `access_token` and `refresh_token` values, and refreshes expired access tokens without re-supplying the cookie.
+- **Played games and playtime (`IPsnGameService`):** Queries PS4, PS5, and PC played titles with automatic pagination and parses Sony's ISO-8601 `playDuration` strings (including durations over 24 hours such as `PT145H30M12S`) into `TimeSpan` and `TotalHoursPlayed`.
+- **Trophies and platinums (`IPsnTrophyService`):** Retrieves account trophy summaries, full trophy title lists, platinum-only titles, and individual game trophies (merging title definitions with player earned status and global rarity, with optional grade and earned filters).
+- **Profiles (`IPsnProfileService`):** Fetches profile details (`OnlineId`, avatars, PlayStation Plus status, languages) and resolves `"me"` automatically to the numeric `accountId`.
 
 ## Installation
 
@@ -143,6 +151,13 @@ catch (PsnApiException ex)
 | `IPsnTrophyService` | `GetPlatinumTitlesAsync(token, accountId, pageSize, ct)` | Filters titles where `EarnedTrophies.Platinum > 0`. |
 | `IPsnTrophyService` | `GetGameTrophiesAsync(token, npCommunicationId, npServiceName, accountId, trophyGroupId, trophyType, earned, ct)` | Fetches and merges definitions and user status, sorted by `TrophyId`. |
 | `IPsnProfileService` | `GetProfileAsync(token, accountId, ct)` | Returns `UserProfile` (`OnlineId`, avatars, PS Plus flag). |
+
+### Underlying PSN endpoints wrapped
+
+- Auth: `https://ca.account.sony.com/api/authz/v3/oauth/authorize` and `/token`
+- Played games: `https://m.np.playstation.com/api/gamelist/v2/users/{accountId}/titles`
+- Trophies: `https://m.np.playstation.com/api/trophy/v1/users/{accountId}/trophySummary`, `/trophyTitles`, and `.../npCommunicationIds/{npCommunicationId}/trophyGroups/{trophyGroupId}/trophies`
+- Profile: `https://m.np.playstation.com/api/userProfile/v1/internal/users/{accountId}/profiles`
 
 ## Repository layout and local testing
 
