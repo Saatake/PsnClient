@@ -4,6 +4,7 @@ internal static class PsnEndpoints
 {
     public const string AuthorizeUrl = "https://ca.account.sony.com/api/authz/v3/oauth/authorize";
     public const string TokenUrl = "https://ca.account.sony.com/api/authz/v3/oauth/token";
+    public const string UniversalSearchUrl = "https://m.np.playstation.com/api/search/v1/universalSearch";
 
     public static string PlayedGames(string accountId) =>
         $"https://m.np.playstation.com/api/gamelist/v2/users/{Uri.EscapeDataString(accountId)}/titles";

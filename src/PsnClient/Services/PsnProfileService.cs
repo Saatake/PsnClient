@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.Options;
 using PsnClient.Abstractions;
 using PsnClient.Exceptions;
@@ -71,5 +72,68 @@ public sealed class PsnProfileService : IPsnProfileService
         }
 
         return profile;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> GetAccountIdByOnlineIdAsync(
+        string accessToken,
+        string onlineId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(onlineId);
+
+        var normalizedOnlineId = onlineId.Trim();
+        var requestPayload = new UniversalSearchRequest
+        {
+            SearchTerm = normalizedOnlineId,
+            DomainRequests =
+            [
+                new UniversalSearchDomainRequest { Domain = "SocialAllAccounts" }
+            ]
+        };
+
+        var searchResponse = await PsnHttpHelper.SendAuthenticatedPostJsonAsync<UniversalSearchResponse>(
+            _httpClient,
+            PsnEndpoints.UniversalSearchUrl,
+            accessToken,
+            requestPayload,
+            _options.AcceptLanguage,
+            cancellationToken).ConfigureAwait(false);
+
+        foreach (var domain in searchResponse.DomainResponses)
+        {
+            foreach (var result in domain.Results)
+            {
+                var metadata = result.SocialMetadata;
+                if (metadata is not null &&
+                    !string.IsNullOrWhiteSpace(metadata.AccountId) &&
+                    string.Equals(metadata.OnlineId, normalizedOnlineId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return metadata.AccountId.Trim();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async Task<UserProfile> GetProfileByOnlineIdAsync(
+        string accessToken,
+        string onlineId,
+        CancellationToken cancellationToken = default)
+    {
+        var accountId = await GetAccountIdByOnlineIdAsync(accessToken, onlineId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(accountId))
+        {
+            throw new PsnApiException(
+                $"PSN account with Online ID '{onlineId.Trim()}' was not found.",
+                HttpStatusCode.NotFound);
+        }
+
+        return await GetProfileAsync(accessToken, accountId, cancellationToken).ConfigureAwait(false);
     }
 }

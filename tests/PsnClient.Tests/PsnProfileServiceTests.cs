@@ -95,4 +95,149 @@ public sealed class PsnProfileServiceTests
         Assert.Equal(HttpStatusCode.Forbidden, ex.StatusCode);
         Assert.Equal("2107648", ex.ErrorCode);
     }
+
+    [Fact]
+    public async Task GetAccountIdByOnlineIdAsync_MultipleSearchResults_MatchesExactOnlineIdCaseInsensitively()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "domainResponses": [
+                {
+                  "domain": "SocialAllAccounts",
+                  "results": [
+                    { "socialMetadata": { "accountId": "111111", "onlineId": "Saatake123" } },
+                    { "socialMetadata": { "accountId": "222222", "onlineId": "saatake" } },
+                    { "socialMetadata": { "accountId": "333333", "onlineId": "SaatakeBR" } }
+                  ]
+                }
+              ]
+            }
+            """));
+
+        var httpClient = new HttpClient(handler);
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "Saatake");
+
+        Assert.Equal("222222", accountId);
+
+        var req = Assert.Single(handler.RecordedRequests);
+        Assert.Equal(HttpMethod.Post, req.Method);
+        Assert.Contains("/api/search/v1/universalSearch", req.RequestUri!.AbsolutePath);
+        Assert.Contains("\"searchTerm\":\"Saatake\"", req.Body);
+        Assert.Contains("SocialAllAccounts", req.Body);
+    }
+
+    [Fact]
+    public async Task GetAccountIdByOnlineIdAsync_OnlyPartialMatchesOrEmpty_ReturnsNull()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "domainResponses": [
+                {
+                  "domain": "SocialAllAccounts",
+                  "results": [
+                    { "socialMetadata": { "accountId": "111111", "onlineId": "Saatake_Other" } }
+                  ]
+                }
+              ]
+            }
+            """));
+
+        var httpClient = new HttpClient(handler);
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "Saatake");
+
+        Assert.Null(accountId);
+    }
+
+    [Fact]
+    public async Task GetProfileByOnlineIdAsync_ExistingUser_ResolvesAccountIdAndFetchesProfile()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "domainResponses": [
+                {
+                  "domain": "SocialAllAccounts",
+                  "results": [
+                    { "socialMetadata": { "accountId": "777888999", "onlineId": "Saatake" } }
+                  ]
+                }
+              ]
+            }
+            """));
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "onlineId": "Saatake",
+              "isPlus": true,
+              "avatars": []
+            }
+            """));
+
+        var httpClient = new HttpClient(handler);
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        var profile = await profileService.GetProfileByOnlineIdAsync("token-123", "Saatake");
+
+        Assert.Equal("777888999", profile.AccountId);
+        Assert.Equal("Saatake", profile.OnlineId);
+        Assert.Equal(2, handler.RecordedRequests.Count);
+        Assert.Contains("/users/777888999/profiles", handler.RecordedRequests[1].RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task GetProfileByOnlineIdAsync_UserNotFound_ThrowsPsnApiExceptionNotFound()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """{ "domainResponses": [] }"""));
+
+        var httpClient = new HttpClient(handler);
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        var ex = await Assert.ThrowsAsync<PsnApiException>(
+            () => profileService.GetProfileByOnlineIdAsync("token-123", "NonExistentUser999"));
+
+        Assert.Equal(HttpStatusCode.NotFound, ex.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(" ", "Saatake")]
+    [InlineData("token-123", " ")]
+    public async Task GetAccountIdByOnlineIdAsync_BlankArguments_ThrowsArgumentException(string token, string onlineId)
+    {
+        var httpClient = new HttpClient(new MockHttpMessageHandler());
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => profileService.GetAccountIdByOnlineIdAsync(token, onlineId));
+    }
+
+    [Fact]
+    public async Task GetAccountIdByOnlineIdAsync_Unauthorized_ThrowsPsnAuthenticationException()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.Unauthorized,
+            """{"error":{"code":2105356,"message":"Expired token"}}"""));
+
+        var httpClient = new HttpClient(handler);
+        var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
+
+        await Assert.ThrowsAsync<PsnAuthenticationException>(
+            () => profileService.GetAccountIdByOnlineIdAsync("expired-token", "Saatake"));
+    }
 }
