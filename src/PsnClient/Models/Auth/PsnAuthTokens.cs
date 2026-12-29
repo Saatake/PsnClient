@@ -68,4 +68,11 @@ public sealed class PsnAuthTokens
     /// Gets a value indicating whether <see cref="AccessToken"/> has expired (with a 30-second safety margin).
     /// </summary>
     public bool IsExpired => DateTimeOffset.UtcNow >= ExpiresAt.AddSeconds(-30);
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="RefreshToken"/> has expired (with a 30-second safety margin),
+    /// when <see cref="RefreshTokenExpiresIn"/> is populated.
+    /// </summary>
+    public bool IsRefreshTokenExpired =>
+        RefreshTokenExpiresIn > 0 && DateTimeOffset.UtcNow >= RefreshTokenExpiresAt.AddSeconds(-30);
 }

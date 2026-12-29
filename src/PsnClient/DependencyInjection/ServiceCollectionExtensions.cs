@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using PsnClient.Abstractions;
 using PsnClient.Models.Auth;
@@ -42,6 +43,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IPsnProfileService, PsnProfileService>(ConfigureTimeout);
 
         services.AddTransient<IPsnClient, Services.PsnClient>();
+        services.TryAddSingleton<IPsnTokenStore, InMemoryPsnTokenStore>();
+        services.TryAddScoped<IPsnTokenManager, PsnTokenManager>();
 
         return services;
     }

@@ -38,5 +38,38 @@ public sealed class DependencyInjectionTests
         Assert.NotNull(profile);
         Assert.Equal("pt-BR", options.Value.AcceptLanguage);
         Assert.Equal(TimeSpan.FromSeconds(15), options.Value.Timeout);
+
+        using var scope = provider.CreateScope();
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPsnTokenStore>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPsnTokenManager>());
+    }
+
+    [Fact]
+    public void AddPsnClient_WhenCustomScopedTokenStoreRegistered_UsesCustomStoreWithoutScopeViolation()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IPsnTokenStore, CustomScopedTokenStore>();
+        services.AddPsnClient();
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var scope = provider.CreateScope();
+
+        var store = scope.ServiceProvider.GetRequiredService<IPsnTokenStore>();
+        var manager = scope.ServiceProvider.GetRequiredService<IPsnTokenManager>();
+
+        Assert.IsType<CustomScopedTokenStore>(store);
+        Assert.NotNull(manager);
+    }
+
+    private sealed class CustomScopedTokenStore : IPsnTokenStore
+    {
+        public Task<PsnAuthTokens?> GetTokensAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<PsnAuthTokens?>(null);
+
+        public Task SaveTokensAsync(PsnAuthTokens tokens, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task ClearTokensAsync(CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 }

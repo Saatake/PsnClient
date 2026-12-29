@@ -70,6 +70,19 @@ if (tokens.IsExpired)
 }
 ```
 
+### Automatic token refresh (`IPsnTokenManager`)
+
+For long-lived apps, use `IPsnTokenManager` (backed by `InMemoryPsnTokenStore` by default, or register your own scoped `IPsnTokenStore` before `AddPsnClient()` to persist tokens in a database):
+
+```csharp
+// Once, when connecting the user's account:
+await tokenManager.InitializeWithNpssoAsync(npsso, cancellationToken);
+
+// On every subsequent call — automatically refreshes when expired (thread-safe):
+var accessToken = await tokenManager.GetValidAccessTokenAsync(cancellationToken: cancellationToken);
+var games = await psnClient.Games.GetAllPlayedGamesAsync(accessToken, cancellationToken: cancellationToken);
+```
+
 ### Played games and playtime
 
 ```csharp
