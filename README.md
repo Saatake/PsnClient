@@ -163,6 +163,8 @@ catch (PsnApiException ex)
 | `IPsnTrophyService` | `GetAllTrophyTitlesAsync(token, accountId, pageSize, ct)` | Paginates all trophy titles. |
 | `IPsnTrophyService` | `GetPlatinumTitlesAsync(token, accountId, pageSize, ct)` | Filters titles where `EarnedTrophies.Platinum > 0`. |
 | `IPsnTrophyService` | `GetGameTrophiesAsync(token, npCommunicationId, npServiceName, accountId, trophyGroupId, trophyType, earned, ct)` | Fetches and merges definitions and user status, sorted by `TrophyId`. |
+| `IPsnTrophyService` | `GetTitleTrophyGroupsAsync(token, npCommunicationId, npServiceName, ct)` | Returns defined trophy groups (base game `default` vs DLC packs) for a title. |
+| `IPsnTrophyService` | `GetGameTrophyGroupsAsync(token, npCommunicationId, npServiceName, accountId, ct)` | Merges trophy group definitions with the player's earned counts and completion percentage per group. |
 | `IPsnProfileService` | `GetProfileAsync(token, accountId, ct)` | Returns `UserProfile` (`OnlineId`, avatars, PS Plus flag). |
 
 ### Underlying PSN endpoints wrapped
@@ -195,6 +197,7 @@ Available routes:
 - `GET /api/trophies/titles` (`accountId`, `limit`, `offset`, `fetchAll`)
 - `GET /api/trophies/platinums` (`accountId`)
 - `GET /api/trophies/titles/{npCommunicationId}/trophies` (`npServiceName`, `accountId`, `trophyGroupId`, `trophyType`, `earned`)
+- `GET /api/trophies/titles/{npCommunicationId}/groups` (`npServiceName`, `accountId`, `includeUserProgress`)
 
 Look up `npCommunicationId` and `npServiceName` in the response from `GET /api/trophies/titles`.
 

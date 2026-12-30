@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PsnClient.Models.Trophies;
 
 namespace PsnClient.Internal;
 
@@ -77,4 +78,84 @@ internal sealed class UserEarnedTrophyPayload
 
     [JsonPropertyName("progressRate")]
     public int? ProgressRate { get; init; }
+}
+
+internal sealed class TitleTrophyGroupsPayload
+{
+    [JsonPropertyName("trophySetVersion")]
+    public string? TrophySetVersion { get; init; }
+
+    [JsonPropertyName("trophyTitleName")]
+    public string? TrophyTitleName { get; init; }
+
+    [JsonPropertyName("trophyTitleDetail")]
+    public string? TrophyTitleDetail { get; init; }
+
+    [JsonPropertyName("trophyTitleIconUrl")]
+    public string? TrophyTitleIconUrl { get; init; }
+
+    [JsonPropertyName("trophyTitlePlatform")]
+    public string? TrophyTitlePlatform { get; init; }
+
+    [JsonPropertyName("definedTrophies")]
+    public TrophyCounts? DefinedTrophies { get; init; }
+
+    [JsonPropertyName("trophyGroups")]
+    public IReadOnlyList<TitleTrophyGroupDefinitionPayload> TrophyGroups { get; init; } =
+        Array.Empty<TitleTrophyGroupDefinitionPayload>();
+}
+
+internal sealed class TitleTrophyGroupDefinitionPayload
+{
+    [JsonPropertyName("trophyGroupId")]
+    public string? TrophyGroupId { get; init; }
+
+    [JsonPropertyName("trophyGroupName")]
+    public string? TrophyGroupName { get; init; }
+
+    [JsonPropertyName("trophyGroupDetail")]
+    public string? TrophyGroupDetail { get; init; }
+
+    [JsonPropertyName("trophyGroupIconUrl")]
+    public string? TrophyGroupIconUrl { get; init; }
+
+    [JsonPropertyName("definedTrophies")]
+    public TrophyCounts? DefinedTrophies { get; init; }
+}
+
+internal sealed class UserTitleTrophyGroupsPayload
+{
+    [JsonPropertyName("trophySetVersion")]
+    public string? TrophySetVersion { get; init; }
+
+    [JsonPropertyName("hiddenFlag")]
+    public bool? HiddenFlag { get; init; }
+
+    [JsonPropertyName("progress")]
+    public int? Progress { get; init; }
+
+    [JsonPropertyName("earnedTrophies")]
+    public TrophyCounts? EarnedTrophies { get; init; }
+
+    [JsonPropertyName("lastUpdatedDateTime")]
+    public DateTimeOffset? LastUpdatedDateTime { get; init; }
+
+    [JsonPropertyName("trophyGroups")]
+    public IReadOnlyList<UserTrophyGroupProgressPayload> TrophyGroups { get; init; } =
+        Array.Empty<UserTrophyGroupProgressPayload>();
+}
+
+internal sealed class UserTrophyGroupProgressPayload
+{
+    [JsonPropertyName("trophyGroupId")]
+    public string? TrophyGroupId { get; init; }
+
+    [JsonPropertyName("progress")]
+    public int? Progress { get; init; }
+
+    [JsonPropertyName("earnedTrophies")]
+    public TrophyCounts? EarnedTrophies { get; init; }
+
+    [JsonPropertyName("lastUpdatedDateTime")]
+    public DateTimeOffset? LastUpdatedDateTime { get; init; }
 }
