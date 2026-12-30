@@ -108,9 +108,9 @@ public sealed class PsnProfileServiceTests
                 {
                   "domain": "SocialAllAccounts",
                   "results": [
-                    { "socialMetadata": { "accountId": "111111", "onlineId": "Saatake123" } },
-                    { "socialMetadata": { "accountId": "222222", "onlineId": "saatake" } },
-                    { "socialMetadata": { "accountId": "333333", "onlineId": "SaatakeBR" } }
+                    { "socialMetadata": { "accountId": "111111", "onlineId": "PlayerOne123" } },
+                    { "socialMetadata": { "accountId": "222222", "onlineId": "playerone" } },
+                    { "socialMetadata": { "accountId": "333333", "onlineId": "PlayerOneBR" } }
                   ]
                 }
               ]
@@ -120,14 +120,14 @@ public sealed class PsnProfileServiceTests
         var httpClient = new HttpClient(handler);
         var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
 
-        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "Saatake");
+        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "PlayerOne");
 
         Assert.Equal("222222", accountId);
 
         var req = Assert.Single(handler.RecordedRequests);
         Assert.Equal(HttpMethod.Post, req.Method);
         Assert.Contains("/api/search/v1/universalSearch", req.RequestUri!.AbsolutePath);
-        Assert.Contains("\"searchTerm\":\"Saatake\"", req.Body);
+        Assert.Contains("\"searchTerm\":\"PlayerOne\"", req.Body);
         Assert.Contains("SocialAllAccounts", req.Body);
     }
 
@@ -143,7 +143,7 @@ public sealed class PsnProfileServiceTests
                 {
                   "domain": "SocialAllAccounts",
                   "results": [
-                    { "socialMetadata": { "accountId": "111111", "onlineId": "Saatake_Other" } }
+                    { "socialMetadata": { "accountId": "111111", "onlineId": "PlayerOne_Other" } }
                   ]
                 }
               ]
@@ -153,7 +153,7 @@ public sealed class PsnProfileServiceTests
         var httpClient = new HttpClient(handler);
         var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
 
-        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "Saatake");
+        var accountId = await profileService.GetAccountIdByOnlineIdAsync("token-123", "PlayerOne");
 
         Assert.Null(accountId);
     }
@@ -170,7 +170,7 @@ public sealed class PsnProfileServiceTests
                 {
                   "domain": "SocialAllAccounts",
                   "results": [
-                    { "socialMetadata": { "accountId": "777888999", "onlineId": "Saatake" } }
+                    { "socialMetadata": { "accountId": "777888999", "onlineId": "PlayerOne" } }
                   ]
                 }
               ]
@@ -180,7 +180,7 @@ public sealed class PsnProfileServiceTests
             HttpStatusCode.OK,
             """
             {
-              "onlineId": "Saatake",
+              "onlineId": "PlayerOne",
               "isPlus": true,
               "avatars": []
             }
@@ -189,10 +189,10 @@ public sealed class PsnProfileServiceTests
         var httpClient = new HttpClient(handler);
         var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
 
-        var profile = await profileService.GetProfileByOnlineIdAsync("token-123", "Saatake");
+        var profile = await profileService.GetProfileByOnlineIdAsync("token-123", "PlayerOne");
 
         Assert.Equal("777888999", profile.AccountId);
-        Assert.Equal("Saatake", profile.OnlineId);
+        Assert.Equal("PlayerOne", profile.OnlineId);
         Assert.Equal(2, handler.RecordedRequests.Count);
         Assert.Contains("/users/777888999/profiles", handler.RecordedRequests[1].RequestUri!.AbsolutePath);
     }
@@ -215,7 +215,7 @@ public sealed class PsnProfileServiceTests
     }
 
     [Theory]
-    [InlineData(" ", "Saatake")]
+    [InlineData(" ", "PlayerOne")]
     [InlineData("token-123", " ")]
     public async Task GetAccountIdByOnlineIdAsync_BlankArguments_ThrowsArgumentException(string token, string onlineId)
     {
@@ -238,6 +238,6 @@ public sealed class PsnProfileServiceTests
         var profileService = new PsnProfileService(httpClient, new PsnTrophyService(httpClient));
 
         await Assert.ThrowsAsync<PsnAuthenticationException>(
-            () => profileService.GetAccountIdByOnlineIdAsync("expired-token", "Saatake"));
+            () => profileService.GetAccountIdByOnlineIdAsync("expired-token", "PlayerOne"));
     }
 }
