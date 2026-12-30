@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using PsnClient.Exceptions;
 
@@ -13,22 +14,65 @@ internal static class PsnHttpHelper
         return accountId.Trim();
     }
 
-    public static async Task<T> SendAuthenticatedGetAsync<T>(
+    public static Task<T> SendAuthenticatedGetAsync<T>(
         HttpClient httpClient,
         string url,
         string accessToken,
         string? acceptLanguage,
         CancellationToken cancellationToken)
     {
+        return SendAuthenticatedAsync<T>(
+            httpClient,
+            HttpMethod.Get,
+            url,
+            accessToken,
+            jsonBody: null,
+            acceptLanguage,
+            cancellationToken);
+    }
+
+    public static Task<T> SendAuthenticatedPostJsonAsync<T>(
+        HttpClient httpClient,
+        string url,
+        string accessToken,
+        object payload,
+        string? acceptLanguage,
+        CancellationToken cancellationToken)
+    {
+        var json = JsonSerializer.Serialize(payload, PsnJsonOptions.Default);
+        return SendAuthenticatedAsync<T>(
+            httpClient,
+            HttpMethod.Post,
+            url,
+            accessToken,
+            json,
+            acceptLanguage,
+            cancellationToken);
+    }
+
+    private static async Task<T> SendAuthenticatedAsync<T>(
+        HttpClient httpClient,
+        HttpMethod method,
+        string url,
+        string accessToken,
+        string? jsonBody,
+        string? acceptLanguage,
+        CancellationToken cancellationToken)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(accessToken);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Trim());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
         if (!string.IsNullOrWhiteSpace(acceptLanguage))
         {
             request.Headers.AcceptLanguage.ParseAdd(acceptLanguage);
+        }
+
+        if (jsonBody is not null)
+        {
+            request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
         }
 
         using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
