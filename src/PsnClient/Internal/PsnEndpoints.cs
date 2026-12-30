@@ -21,6 +21,12 @@ internal static class PsnEndpoints
     public static string UserTitleTrophies(string accountId, string npCommunicationId, string trophyGroupId) =>
         $"https://m.np.playstation.com/api/trophy/v1/users/{Uri.EscapeDataString(accountId)}/npCommunicationIds/{Uri.EscapeDataString(npCommunicationId)}/trophyGroups/{Uri.EscapeDataString(trophyGroupId)}/trophies";
 
+    public static string TitleTrophyGroups(string npCommunicationId) =>
+        $"https://m.np.playstation.com/api/trophy/v1/npCommunicationIds/{Uri.EscapeDataString(npCommunicationId)}/trophyGroups";
+
+    public static string UserTitleTrophyGroups(string accountId, string npCommunicationId) =>
+        $"https://m.np.playstation.com/api/trophy/v1/users/{Uri.EscapeDataString(accountId)}/npCommunicationIds/{Uri.EscapeDataString(npCommunicationId)}/trophyGroups";
+
     public static string UserProfile(string accountId) =>
         $"https://m.np.playstation.com/api/userProfile/v1/internal/users/{Uri.EscapeDataString(accountId)}/profiles";
 }

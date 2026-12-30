@@ -86,4 +86,40 @@ public interface IPsnTrophyService
         string? trophyType = null,
         bool? earned = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves the defined trophy groups (base game <c>default</c> and DLC packs) for a specific game title
+    /// from <c>GET /api/trophy/v1/npCommunicationIds/{npCommunicationId}/trophyGroups</c>.
+    /// </summary>
+    /// <param name="accessToken">A valid PSN OAuth bearer access token.</param>
+    /// <param name="npCommunicationId">The game's unique trophy communication ID (for example <c>NPWR20188_00</c>).</param>
+    /// <param name="npServiceName">
+    /// The PSN trophy service namespace (<c>trophy2</c> for PS5/PC, <c>trophy</c> for PS3/PS4/Vita, or <c>null</c> to omit).
+    /// </param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The title metadata and defined trophy groups.</returns>
+    Task<TitleTrophyGroupsResponse> GetTitleTrophyGroupsAsync(
+        string accessToken,
+        string npCommunicationId,
+        string? npServiceName = "trophy2",
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves trophy groups for a specific game title merged with the player's earned counts and completion percentage per group,
+    /// allowing callers to separate base game platinum progress from DLC trophy groups.
+    /// </summary>
+    /// <param name="accessToken">A valid PSN OAuth bearer access token.</param>
+    /// <param name="npCommunicationId">The game's unique trophy communication ID (for example <c>NPWR20188_00</c>).</param>
+    /// <param name="npServiceName">
+    /// The PSN trophy service namespace (<c>trophy2</c> for PS5/PC, <c>trophy</c> for PS3/PS4/Vita, or <c>null</c> to omit).
+    /// </param>
+    /// <param name="accountId">The numeric PSN account ID, or <c>me</c> for the authenticated user.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The title metadata and trophy groups merged with user progress per group.</returns>
+    Task<TitleTrophyGroupsResponse> GetGameTrophyGroupsAsync(
+        string accessToken,
+        string npCommunicationId,
+        string? npServiceName = "trophy2",
+        string accountId = "me",
+        CancellationToken cancellationToken = default);
 }

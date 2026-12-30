@@ -119,4 +119,33 @@ public sealed class TrophiesController : PsnControllerBase
             trophies
         });
     }
+
+    [HttpGet("titles/{npCommunicationId}/groups")]
+    public async Task<IActionResult> GetTrophyGroups(
+        [FromRoute] string npCommunicationId,
+        [FromQuery] string? npServiceName = "trophy2",
+        [FromQuery] string? accountId = "me",
+        [FromQuery] bool includeUserProgress = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetBearerToken(out var accessToken, out var unauthorized))
+        {
+            return unauthorized!;
+        }
+
+        var groups = includeUserProgress
+            ? await _trophyService.GetGameTrophyGroupsAsync(
+                accessToken,
+                npCommunicationId,
+                npServiceName,
+                accountId ?? "me",
+                cancellationToken)
+            : await _trophyService.GetTitleTrophyGroupsAsync(
+                accessToken,
+                npCommunicationId,
+                npServiceName,
+                cancellationToken);
+
+        return Ok(groups);
+    }
 }

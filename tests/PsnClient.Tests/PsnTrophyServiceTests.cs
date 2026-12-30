@@ -583,4 +583,208 @@ public sealed class PsnTrophyServiceTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, ex.StatusCode);
     }
+
+    [Fact]
+    public async Task GetTitleTrophyGroupsAsync_ValidResponse_ReturnsBaseGameAndDlcGroups()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "trophySetVersion": "01.04",
+              "trophyTitleName": "Astro's Playroom",
+              "trophyTitleDetail": "All trophies for Astro's Playroom",
+              "trophyTitleIconUrl": "https://img/title.png",
+              "trophyTitlePlatform": "PS5",
+              "definedTrophies": { "bronze": 35, "silver": 8, "gold": 2, "platinum": 1 },
+              "trophyGroups": [
+                {
+                  "trophyGroupId": "default",
+                  "trophyGroupName": "Astro's Playroom",
+                  "trophyGroupDetail": "Base Game Trophies",
+                  "trophyGroupIconUrl": "https://img/base.png",
+                  "definedTrophies": { "bronze": 30, "silver": 6, "gold": 1, "platinum": 1 }
+                },
+                {
+                  "trophyGroupId": "001",
+                  "trophyGroupName": "Astro's Playroom [Add-on]",
+                  "trophyGroupDetail": "Speedrun DLC",
+                  "trophyGroupIconUrl": "https://img/dlc1.png",
+                  "definedTrophies": { "bronze": 5, "silver": 2, "gold": 1, "platinum": 0 }
+                }
+              ]
+            }
+            """));
+
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        var result = await service.GetTitleTrophyGroupsAsync("token-123", "NPWR20188_00", npServiceName: "trophy2");
+
+        Assert.Equal("01.04", result.TrophySetVersion);
+        Assert.Equal("Astro's Playroom", result.TrophyTitleName);
+        Assert.Equal("PS5", result.TrophyTitlePlatform);
+        Assert.Equal(46, result.DefinedTrophies.Total);
+        Assert.Equal(2, result.TrophyGroups.Count);
+
+        Assert.Equal("default", result.TrophyGroups[0].TrophyGroupId);
+        Assert.True(result.TrophyGroups[0].IsBaseGame);
+        Assert.Equal(1, result.TrophyGroups[0].DefinedTrophies.Platinum);
+        Assert.Null(result.TrophyGroups[0].Progress);
+        Assert.Null(result.TrophyGroups[0].EarnedTrophies);
+
+        Assert.Equal("001", result.TrophyGroups[1].TrophyGroupId);
+        Assert.False(result.TrophyGroups[1].IsBaseGame);
+        Assert.Equal(0, result.TrophyGroups[1].DefinedTrophies.Platinum);
+
+        var req = Assert.Single(handler.RecordedRequests);
+        Assert.Contains("/npCommunicationIds/NPWR20188_00/trophyGroups", req.RequestUri!.AbsolutePath);
+        Assert.Contains("npServiceName=trophy2", req.RequestUri!.Query);
+    }
+
+    [Fact]
+    public async Task GetTitleTrophyGroupsAsync_NullServiceName_OmitsQueryParameter()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """{"trophyGroups":[]}"""));
+
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        await service.GetTitleTrophyGroupsAsync("token-123", "NPWR20188_00", npServiceName: null);
+
+        var req = Assert.Single(handler.RecordedRequests);
+        Assert.Contains("/npCommunicationIds/NPWR20188_00/trophyGroups", req.RequestUri!.AbsolutePath);
+        Assert.DoesNotContain("npServiceName", req.RequestUri!.Query);
+    }
+
+    [Theory]
+    [InlineData(" ", "NPWR20188_00")]
+    [InlineData("token-123", " ")]
+    public async Task GetTitleTrophyGroupsAsync_BlankArguments_ThrowsArgumentExceptionWithoutHttpCalls(
+        string accessToken,
+        string npCommunicationId)
+    {
+        var handler = new MockHttpMessageHandler();
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.GetTitleTrophyGroupsAsync(accessToken, npCommunicationId));
+
+        Assert.Empty(handler.RecordedRequests);
+    }
+
+    [Fact]
+    public async Task GetGameTrophyGroupsAsync_MergesDefinitionsAndUserProgressPerGroup()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "trophySetVersion": "01.04",
+              "trophyTitleName": "Bloodborne",
+              "trophyTitlePlatform": "PS4",
+              "definedTrophies": { "bronze": 24, "silver": 9, "gold": 6, "platinum": 1 },
+              "trophyGroups": [
+                {
+                  "trophyGroupId": "default",
+                  "trophyGroupName": "Bloodborne",
+                  "definedTrophies": { "bronze": 20, "silver": 7, "gold": 6, "platinum": 1 }
+                },
+                {
+                  "trophyGroupId": "001",
+                  "trophyGroupName": "The Old Hunters",
+                  "definedTrophies": { "bronze": 4, "silver": 2, "gold": 0, "platinum": 0 }
+                }
+              ]
+            }
+            """));
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.OK,
+            """
+            {
+              "trophySetVersion": "01.04",
+              "hiddenFlag": false,
+              "progress": 85,
+              "earnedTrophies": { "bronze": 20, "silver": 7, "gold": 6, "platinum": 1 },
+              "lastUpdatedDateTime": "2026-10-01T15:00:00Z",
+              "trophyGroups": [
+                {
+                  "trophyGroupId": "default",
+                  "progress": 100,
+                  "earnedTrophies": { "bronze": 20, "silver": 7, "gold": 6, "platinum": 1 },
+                  "lastUpdatedDateTime": "2026-10-01T15:00:00Z"
+                }
+              ]
+            }
+            """));
+
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        var result = await service.GetGameTrophyGroupsAsync(
+            "token-123",
+            "NPWR08312_00",
+            npServiceName: "trophy",
+            accountId: "9876543210");
+
+        Assert.Equal("Bloodborne", result.TrophyTitleName);
+        Assert.False(result.HiddenFlag);
+        Assert.Equal(85, result.Progress);
+        Assert.Equal(1, result.EarnedTrophies!.Platinum);
+        Assert.Equal(2, result.TrophyGroups.Count);
+
+        // Base game: 100% and platinum earned
+        Assert.True(result.TrophyGroups[0].IsBaseGame);
+        Assert.Equal(100, result.TrophyGroups[0].Progress);
+        Assert.Equal(1, result.TrophyGroups[0].EarnedTrophies!.Platinum);
+        Assert.Equal(DateTimeOffset.Parse("2026-10-01T15:00:00Z"), result.TrophyGroups[0].LastUpdatedDateTime);
+
+        // DLC group not present in user progress payload handled safely
+        Assert.False(result.TrophyGroups[1].IsBaseGame);
+        Assert.Equal("The Old Hunters", result.TrophyGroups[1].TrophyGroupName);
+        Assert.Null(result.TrophyGroups[1].Progress);
+        Assert.Null(result.TrophyGroups[1].EarnedTrophies);
+
+        Assert.Equal(2, handler.RecordedRequests.Count);
+        Assert.Contains("/npCommunicationIds/NPWR08312_00/trophyGroups", handler.RecordedRequests[0].RequestUri!.AbsolutePath);
+        Assert.Contains("npServiceName=trophy", handler.RecordedRequests[0].RequestUri!.Query);
+        Assert.Contains("/users/9876543210/npCommunicationIds/NPWR08312_00/trophyGroups", handler.RecordedRequests[1].RequestUri!.AbsolutePath);
+        Assert.Contains("npServiceName=trophy", handler.RecordedRequests[1].RequestUri!.Query);
+    }
+
+    [Theory]
+    [InlineData(" ", "NPWR20188_00", "me")]
+    [InlineData("token-123", " ", "me")]
+    [InlineData("token-123", "NPWR20188_00", " ")]
+    public async Task GetGameTrophyGroupsAsync_BlankArguments_ThrowsArgumentExceptionWithoutHttpCalls(
+        string accessToken,
+        string npCommunicationId,
+        string accountId)
+    {
+        var handler = new MockHttpMessageHandler();
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => service.GetGameTrophyGroupsAsync(accessToken, npCommunicationId, accountId: accountId));
+
+        Assert.Empty(handler.RecordedRequests);
+    }
+
+    [Fact]
+    public async Task GetGameTrophyGroupsAsync_UpstreamUnauthorized_ThrowsPsnAuthenticationException()
+    {
+        var handler = new MockHttpMessageHandler();
+        handler.Enqueue(MockHttpMessageHandler.JsonResponse(
+            HttpStatusCode.Unauthorized,
+            """{"error":{"code":2105356,"message":"Expired token"}}"""));
+
+        var service = new PsnTrophyService(new HttpClient(handler));
+
+        var ex = await Assert.ThrowsAsync<PsnAuthenticationException>(
+            () => service.GetGameTrophyGroupsAsync("expired-token", "NPWR20188_00"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, ex.StatusCode);
+    }
 }
